@@ -4,7 +4,7 @@ Hospital appointment booking with a chat assistant. Patients sign in with name a
 then ask which doctors are available, book one, and check their token number.
 Admins manage doctors and schedules.
 
-**Status:** planning, demo project. No code yet.
+**Status:** demo project. Phase 0 (setup) is in place.
 
 | Document | What it answers |
 |---|---|
@@ -15,3 +15,16 @@ Admins manage doctors and schedules.
 | [Phases](docs/PHASES.md) | Build order and exit checks |
 
 Folders: `backend/` (FastAPI + agent), `frontend/` (Next.js app), `docs/`.
+
+## Run
+
+Needs Docker.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- App: http://localhost:3000
+- API docs: http://localhost:8000/docs
+- Tests: `docker compose exec backend pytest`
