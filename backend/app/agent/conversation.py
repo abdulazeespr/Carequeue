@@ -12,7 +12,17 @@ from app.agent.graph import pending_calls
 logger = logging.getLogger(__name__)
 
 LIMIT_MESSAGE = "The free limit of the AI service is reached. Please try again in a little while."
+BUSY_MESSAGE = "The AI service is busy right now. Please try again in a moment."
 ERROR_MESSAGE = "Something went wrong. Please try again, or start a new chat."
+
+
+def error_message(error: Exception) -> str:
+    text = str(error)
+    if "RESOURCE_EXHAUSTED" in text or "429" in text:
+        return LIMIT_MESSAGE
+    if any(mark in text for mark in ("UNAVAILABLE", "503", "DEADLINE_EXCEEDED", "504")):
+        return BUSY_MESSAGE
+    return ERROR_MESSAGE
 
 
 async def pending_confirmation(graph, config: RunnableConfig) -> dict | None:
@@ -63,6 +73,5 @@ async def _run(graph, config: RunnableConfig, graph_input) -> AsyncIterator[dict
             yield {"type": "confirm", "card": waiting}
     except Exception as error:
         logger.exception("Chat turn failed")
-        limited = "RESOURCE_EXHAUSTED" in str(error) or "429" in str(error)
-        yield {"type": "error", "text": LIMIT_MESSAGE if limited else ERROR_MESSAGE}
+        yield {"type": "error", "text": error_message(error)}
     yield {"type": "done"}

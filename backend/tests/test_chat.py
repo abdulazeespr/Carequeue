@@ -153,6 +153,12 @@ def test_search_results_reach_the_model(client, model, session_id):
     assert client.get("/chat/history").json()["messages"] == []
 
 
+def test_busy_model_gives_a_clear_message(client, model, session_id):
+    model.replies.append(RuntimeError("503 UNAVAILABLE"))
+    [error] = of_type(say(client), "error")
+    assert "busy" in error["text"]
+
+
 def test_phone_numbers_are_masked_for_tracing():
     text = "Call 9876543210 or +91 98765-43210. Fee 300, id 12345."
     assert PHONE.sub("[phone]", text) == "Call [phone] or [phone]. Fee 300, id 12345."

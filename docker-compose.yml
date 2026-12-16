@@ -21,7 +21,7 @@ services:
       ADMIN_PHONE: ${ADMIN_PHONE:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: carequeue
     ports:
@@ -30,6 +30,7 @@ services:
       - ./backend/app:/srv/app
       - ./backend/tests:/srv/tests
       - ./backend/migrations:/srv/migrations
+      - ./backend/evals:/srv/evals
     depends_on:
       db:
         condition: service_healthy

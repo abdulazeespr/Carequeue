@@ -21,6 +21,11 @@ def day(date: dt.date) -> str:
     return f"{date:%A %d %B %Y} ({date.isoformat()})"
 
 
+def readable(date: dt.date) -> str:
+    """A date as shown to the patient; `day` is for the model."""
+    return f"{date:%A} {date.day} {date:%B %Y}"
+
+
 def describe_session(s: DoctorSession) -> dict:
     return {
         "session_id": s.id,
@@ -131,7 +136,7 @@ async def preview(name: str, args: dict, config: RunnableConfig) -> dict:
                             "doctor": found.doctor.name,
                             "specialty": found.doctor.specialty,
                             "fee": str(found.doctor.fee),
-                            "date": day(s.date),
+                            "date": readable(s.date),
                             "time": f"{s.start_time:%H:%M} to {s.end_time:%H:%M}",
                         }
             raise DomainError("That session cannot be booked")
@@ -140,7 +145,7 @@ async def preview(name: str, args: dict, config: RunnableConfig) -> dict:
                 return {
                     "action": "cancel",
                     "doctor": a.doctor_name,
-                    "date": day(a.date),
+                    "date": readable(a.date),
                     "time": f"{a.start_time:%H:%M} to {a.end_time:%H:%M}",
                     "token_number": a.token_number,
                 }
@@ -169,11 +174,11 @@ async def confirmed_write(name: str, args: dict, config: RunnableConfig) -> tupl
             if name == "book_appointment":
                 made = await booking.book(repo, user_id, args["session_id"], now)
                 notice = (
-                    f"Booked. Token {made.token_number} with {made.doctor_name} on {day(made.date)}."
+                    f"Booked. Token {made.token_number} with {made.doctor_name} on {readable(made.date)}."
                 )
             else:
                 made = await booking.cancel(repo, user_id, args["appointment_id"], now)
-                notice = f"Cancelled your booking with {made.doctor_name} on {day(made.date)}."
+                notice = f"Cancelled your booking with {made.doctor_name} on {readable(made.date)}."
         except DomainError as error:
             return str(error), f"Nothing was changed: {error}."
     return notice, notice
