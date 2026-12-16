@@ -26,7 +26,7 @@ export function SignedIn({ role, loginPath, children }: Props) {
   if (!user) return <p className="p-8 text-slate-600">Loading...</p>;
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    <main className="mx-auto max-w-4xl p-8">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">CareQueue</h1>
         <button onClick={signOut} className="text-sm text-teal-700 underline">
