@@ -1,15 +1,44 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import admin, auth, health
-from app.domain.errors import DomainError, InvalidCredentials, InvalidPhone, PhoneTaken
+from app.domain.errors import (
+    Conflict,
+    DomainError,
+    InvalidCredentials,
+    InvalidInput,
+    InvalidPhone,
+    NotFound,
+    PhoneTaken,
+)
+from app.infrastructure.config import settings
+from app.infrastructure.session_job import keep_sessions_filled
 
-app = FastAPI(title="CareQueue API")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    job = asyncio.create_task(keep_sessions_filled()) if settings.session_job_enabled else None
+    yield
+    if job:
+        job.cancel()
+
+
+app = FastAPI(title="CareQueue API", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
 
-STATUS_BY_ERROR = {InvalidCredentials: 401, InvalidPhone: 422, PhoneTaken: 409}
+STATUS_BY_ERROR = {
+    InvalidCredentials: 401,
+    NotFound: 404,
+    PhoneTaken: 409,
+    Conflict: 409,
+    InvalidPhone: 422,
+    InvalidInput: 422,
+}
 
 
 @app.exception_handler(DomainError)

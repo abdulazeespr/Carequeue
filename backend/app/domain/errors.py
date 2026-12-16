@@ -12,3 +12,15 @@ class InvalidCredentials(DomainError):
 
 class PhoneTaken(DomainError):
     pass
+
+
+class NotFound(DomainError):
+    pass
+
+
+class Conflict(DomainError):
+    pass
+
+
+class InvalidInput(DomainError):
+    pass

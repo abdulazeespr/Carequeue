@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     session_hours: int = 12
     cookie_secure: bool = False  # set true when served over HTTPS
+    hospital_timezone: str = "Asia/Kolkata"
+    session_job_enabled: bool = True
 
 
 settings = Settings()
