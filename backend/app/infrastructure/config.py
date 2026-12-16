@@ -9,6 +9,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # set true when served over HTTPS
     hospital_timezone: str = "Asia/Kolkata"
     session_job_enabled: bool = True
+    google_api_key: str = ""
+    llm_model: str = "gemini-3.8-flash"
+    langsmith_api_key: str = ""
+    langsmith_project: str = "carequeue"
 
 
 settings = Settings()

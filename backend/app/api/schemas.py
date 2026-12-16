@@ -76,3 +76,12 @@ class AppointmentPatch(BaseModel):
 
 class BookingIn(BaseModel):
     session_id: int
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+
+
+class ConfirmIn(BaseModel):
+    id: str
+    approved: bool

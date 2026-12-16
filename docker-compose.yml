@@ -20,6 +20,10 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-Admin}
       ADMIN_PHONE: ${ADMIN_PHONE:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: carequeue
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

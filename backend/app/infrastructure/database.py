@@ -21,3 +21,7 @@ async def database_is_up() -> bool:
     except Exception:
         return False
     return True
+
+
+def get_session_factory():
+    return SessionLocal

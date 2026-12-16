@@ -13,6 +13,9 @@ test_url = main_url.set(database=f"{main_url.database}_test")
 os.environ["DATABASE_URL"] = test_url.render_as_string(hide_password=False)
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret")
 os.environ["SESSION_JOB_ENABLED"] = "false"
+# Tests never call Google or LangSmith.
+os.environ["GOOGLE_API_KEY"] = ""
+os.environ["LANGSMITH_API_KEY"] = ""
 
 import pytest
 from alembic import command
