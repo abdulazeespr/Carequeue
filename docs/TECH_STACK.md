@@ -8,7 +8,7 @@
 | Database | PostgreSQL 16 | Transactions and constraints keep tokens correct |
 | ORM, migrations | SQLAlchemy 2 (async, `asyncpg`), Alembic | Standard pairing |
 | Agent flow | LangGraph | Tool loop, saved chat state, pause for Confirm |
-| Model and tools | LangChain (`langchain-anthropic`) | Provider can be swapped by config |
+| Model and tools | LangChain (`langchain-google-genai`) | Provider can be swapped by config |
 | Tracing, evals | LangSmith | See every tool call, run test conversations |
 | Auth | JWT in an httpOnly cookie, issued by FastAPI; Argon2 hash for admin password | No extra service |
 | Tests | pytest, Playwright (one end-to-end flow) | |
@@ -22,17 +22,18 @@ rewrite forwards `/api/*` to FastAPI, so the browser sees one origin and needs n
 setup. Phase 0 checks that chat streaming is not buffered through the rewrite.
 
 ## Model
-Set by the `LLM_MODEL` environment variable. Prices are USD per 1M tokens (input / output),
-from a reference cached 2026-11-03; confirm before budgeting.
+Google Gemini, chosen for its free tier. Set by the `LLM_MODEL` environment variable; the key
+is `GOOGLE_API_KEY`, created in Google AI Studio.
 
-| Model ID | Price | Use |
-|---|---|---|
-| `claude-opus-5-5` | 4 / 20 | Default |
-| `claude-sonnet-5-5` | 2 / 10 | Cheaper option |
-| `claude-haiku-5-5` | 0.10 / 0.50 (prompts up to 100K) | Cheapest option |
+| Model ID | Use |
+|---|---|
+| `gemini-3.8-flash` | Default |
+| `gemini-3.5-flash-lite` | Lighter option if the default hits its limits |
 
-Run the same evaluation set on each in Phase 4 and choose on quality and cost.
-Another provider also works through LangChain if you prefer one.
+Checked on Google's pricing and models pages on 2026-12-16. Free-tier request limits are not
+published there; see the rate limit page in AI Studio. One chat message can use several model
+requests (one per tool step). Content sent on the free tier is used to improve Google's
+products, so use made-up data only.
 
 ## Left out on purpose
 Redis, Celery, vector database (there are no documents to search), Kubernetes, microservices.

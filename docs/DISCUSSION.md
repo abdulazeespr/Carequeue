@@ -23,7 +23,8 @@ so anyone who knows both can open that account.
 |---|---|
 | Two people book the last token | Row lock and unique constraint |
 | Model says something wrong | Answers come from tool results; confirm card shows database values |
-| Patient details in LangSmith traces | Made-up data only; phone numbers masked |
+| Patient details sent to Google (free tier) and LangSmith | Made-up data only; phone numbers masked in traces |
+| Free-tier request limit reached | Friendly message; switch to the lighter model |
 
 ## Open questions (assumption used until you decide)
 | Question | Assumption |

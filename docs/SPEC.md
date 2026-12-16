@@ -110,7 +110,7 @@ Graph: `model -> tools -> model` until there is a final answer.
 - The system prompt covers: booking help only, no medical advice, emergency message,
   use tool results only, ask when a doctor name is ambiguous. Today's date is supplied
   each turn.
-- Claude Opus 5.5 and Sonnet 5.5 reject forced tool choice, so leave tool choice on `auto`.
+- If the model's free-tier limit is reached, the chat says so and asks to try again shortly.
 - Keep chat history append-only; do not edit earlier messages.
 - Limits: maximum tool steps per message, message length, and messages per minute.
 
