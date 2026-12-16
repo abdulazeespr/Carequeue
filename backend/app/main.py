@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import admin, auth, health
+from app.api import admin, auth, health, patient
 from app.domain.errors import (
     Conflict,
     DomainError,
@@ -30,6 +30,7 @@ app = FastAPI(title="CareQueue API", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(patient.router)
 
 STATUS_BY_ERROR = {
     InvalidCredentials: 401,

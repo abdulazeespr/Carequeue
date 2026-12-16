@@ -1,10 +1,9 @@
 import datetime as dt
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import to_out
-from app.api.deps import require_admin
+from app.api.deps import get_repo, require_admin
 from app.api.schemas import (
     AppointmentPatch,
     DoctorIn,
@@ -17,15 +16,10 @@ from app.api.schemas import (
 from app.application import hospital
 from app.domain.entities import Appointment, Doctor, DoctorSession, Schedule, User
 from app.infrastructure.clock import hospital_now
-from app.infrastructure.database import get_db_session
 from app.infrastructure.hospital_repository import SqlHospitalRepository
 
 # Every route added here requires the admin role.
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
-
-
-def get_repo(session: AsyncSession = Depends(get_db_session)) -> SqlHospitalRepository:
-    return SqlHospitalRepository(session)
 
 
 @router.get("/me")

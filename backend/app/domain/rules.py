@@ -1,7 +1,7 @@
 import datetime as dt
 import re
 
-from app.domain.entities import Schedule
+from app.domain.entities import DoctorSession, Schedule, SessionStatus
 from app.domain.errors import Conflict, InvalidInput, InvalidPhone
 
 
@@ -54,3 +54,25 @@ def check_schedule(new: Schedule, others: list[Schedule]) -> None:
             and other.start_time < new.end_time
         ):
             raise Conflict("This doctor already has a schedule at that time")
+
+
+def has_ended(date: dt.date, end_time: dt.time, now: dt.datetime) -> bool:
+    return dt.datetime.combine(date, end_time) <= now
+
+
+def booking_problem(session: DoctorSession, accepting: bool, now: dt.datetime) -> str | None:
+    """Why no token can be issued for this session, or None if one can.
+
+    `accepting` is false when the doctor or the weekly schedule has been deactivated.
+    """
+    if session.status is SessionStatus.CANCELLED:
+        return "This date has been cancelled"
+    if has_ended(session.date, session.end_time, now):
+        return "This session is over"
+    if session.date >= now.date() + dt.timedelta(days=BOOKING_DAYS):
+        return "Booking is not open for this date yet"
+    if not accepting:
+        return "This doctor is not taking bookings for this session"
+    if session.last_token >= session.max_tokens:
+        return "No tokens left for this session"
+    return None

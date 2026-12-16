@@ -47,6 +47,7 @@ class SessionStatus(StrEnum):
 class DoctorSession:
     id: int
     doctor_id: int
+    schedule_id: int
     doctor_name: str
     date: dt.date
     start_time: dt.time
@@ -72,3 +73,5 @@ class Appointment:
     doctor_name: str
     date: dt.date
     start_time: dt.time
+    end_time: dt.time
+    patient_id: int

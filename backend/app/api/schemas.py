@@ -72,3 +72,7 @@ class SessionPatch(BaseModel):
 
 class AppointmentPatch(BaseModel):
     status: Literal[AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED]
+
+
+class BookingIn(BaseModel):
+    session_id: int

@@ -35,7 +35,7 @@ def to_schedule(m: W) -> Schedule:
 
 def to_session(m: S, doctor_name: str) -> DoctorSession:
     return DoctorSession(
-        m.id, m.doctor_id, doctor_name, m.date, m.start_time, m.end_time,
+        m.id, m.doctor_id, m.schedule_id, doctor_name, m.date, m.start_time, m.end_time,
         m.max_tokens, m.last_token, SessionStatus(m.status),
     )
 
@@ -51,7 +51,7 @@ APPOINTMENTS = (
 def to_appointment(a: A, patient: U, doctor: D, session: S) -> Appointment:
     return Appointment(
         a.id, a.token_number, AppointmentStatus(a.status), patient.name, patient.phone,
-        doctor.name, session.date, session.start_time,
+        doctor.name, session.date, session.start_time, session.end_time, a.patient_id,
     )
 
 
@@ -127,6 +127,7 @@ class SqlHospitalRepository:
 
     async def lock_session(self, session_id: int) -> DoctorSession | None:
         query = select(S, D.name).join(D).where(S.id == session_id).with_for_update(of=S)
+        query = query.execution_options(populate_existing=True)
         row = (await self.session.execute(query)).first()
         return to_session(*row) if row else None
 
@@ -166,3 +167,24 @@ class SqlHospitalRepository:
 
     async def commit(self) -> None:
         await self.session.commit()
+
+    async def has_booking(self, session_id: int, patient_id: int) -> bool:
+        query = select(A.id).where(
+            A.session_id == session_id,
+            A.patient_id == patient_id,
+            A.status == AppointmentStatus.BOOKED.value,
+        )
+        return await self.session.scalar(query) is not None
+
+    async def add_appointment(self, session_id: int, patient_id: int, token_number: int) -> int:
+        await self.session.execute(
+            update(S).where(S.id == session_id).values(last_token=token_number)
+        )
+        model = A(session_id=session_id, patient_id=patient_id, token_number=token_number)
+        self.session.add(model)
+        await self.session.flush()
+        return model.id
+
+    async def list_patient_appointments(self, patient_id: int) -> list[Appointment]:
+        query = APPOINTMENTS.where(A.patient_id == patient_id).order_by(S.date, S.start_time)
+        return [to_appointment(*row) for row in await self.session.execute(query)]
