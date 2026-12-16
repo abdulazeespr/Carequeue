@@ -1,14 +1,7 @@
 # Discussion
 
 ## Name
-| Name | Feel |
-|---|---|
-| **HelpBooking** (working name) | Plain and clear |
-| CareQueue | Highlights tokens and queue |
-| MediToken | Very direct about token numbers |
-| DocSlot | Short, about doctor time slots |
-
-Check domain and trademark availability before any public launch (not checked).
+**CareQueue** (chosen).
 
 ## Decisions proposed for the MVP
 1. **One agent, several tools.** No multi-agent setup. It is easier to test and cheaper.
@@ -21,13 +14,16 @@ Check domain and trademark availability before any public launch (not checked).
 6. **No medical advice.** The assistant helps with booking only. For emergency words
    (chest pain, not breathing, ...) it tells the user to call emergency services.
 
+## Demo scope
+This is a demo and uses made-up data only. There is no SMS or OTP: sign-in is name and phone,
+so anyone who knows both can open that account.
+
 ## Risks
-| Risk | Consequence | MVP handling | Later |
-|---|---|---|---|
-| Login with name + phone only | Anyone who knows a patient's name and number can see and cancel their bookings | Name must match, rate limit on login | SMS OTP (required before real patients) |
-| Patient data sent to the LLM provider and LangSmith | Names and health-related chat leave your servers | Mask phone numbers, use fake data in development | Data agreement, retention policy, check local law (e.g. India DPDP Act) |
-| Two people book the last token | Overbooking or duplicate tokens | Row lock and unique constraint | Same |
-| Model says something wrong | Wrong doctor or time told to patient | Answers come from tool results, confirm card shows database values | Evaluation set in LangSmith |
+| Risk | Handling |
+|---|---|
+| Two people book the last token | Row lock and unique constraint |
+| Model says something wrong | Answers come from tool results; confirm card shows database values |
+| Patient details in LangSmith traces | Made-up data only; phone numbers masked |
 
 ## Open questions (assumption used until you decide)
 | Question | Assumption |

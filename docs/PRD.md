@@ -1,4 +1,4 @@
-# Product Requirements (MVP)
+# CareQueue: Product Requirements (demo MVP)
 
 ## Problem
 Patients phone or queue at the hospital to learn which doctor is in and to get a token.
@@ -38,5 +38,5 @@ in under 2 minutes.
 - First words of a reply appear within 3 seconds in most requests.
 
 ## Not in the MVP
-OTP, payments, SMS or WhatsApp reminders, multiple hospitals, doctor login, live queue
+SMS or OTP of any kind, payments, WhatsApp reminders, multiple hospitals, doctor login, live queue
 display, voice, other languages, medical records, symptom diagnosis.

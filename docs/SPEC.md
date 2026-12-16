@@ -1,8 +1,8 @@
-# Technical Spec (MVP)
+# CareQueue: Technical Spec (demo MVP)
 
 ## Architecture
 ```
-React app  --REST / SSE-->  FastAPI
+Next.js app  --/api rewrite (REST, SSE)-->  FastAPI
                               |-- auth, admin, booking routes --> service layer --> PostgreSQL
                               |-- chat route --> LangGraph agent --> tools ------^
                                                      |-- LLM API
@@ -36,6 +36,8 @@ unique(`session_id`, `patient_id`) where status = `booked`.
    bookings, and the patient sees that status in chat.
 
 ## API
+The browser adds the `/api` prefix; the rewrite removes it.
+
 | Method and path | Role |
 |---|---|
 | `POST /auth/login` (name, phone) | public |
@@ -73,8 +75,16 @@ Graph: `model -> tools -> model` until there is a final answer.
 - Keep chat history append-only; do not edit earlier messages.
 - Limits: maximum tool steps per message, message length, and messages per minute.
 
-## Security and privacy
-Secrets in `.env` (never committed). Rate limit on both logins. Mask phone numbers in logs
+## Frontend pages
+| Route | Purpose |
+|---|---|
+| `/login` | Patient name and phone |
+| `/chat` | Chat, confirm card, My bookings |
+| `/admin/login` | Admin sign-in |
+| `/admin/doctors`, `/admin/schedules`, `/admin/bookings` | Admin |
+
+## Security (demo level)
+Secrets in `.env` (never committed). Mask phone numbers in logs
 and LangSmith traces. Every admin route checks the role on the server.
 
 ## Tests that must pass

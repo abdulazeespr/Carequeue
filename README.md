@@ -1,10 +1,10 @@
-# HelpBooking
+# CareQueue
 
 Hospital appointment booking with a chat assistant. Patients sign in with name and phone,
 then ask which doctors are available, book one, and check their token number.
 Admins manage doctors and schedules.
 
-**Status:** planning. No code yet.
+**Status:** planning, demo project. No code yet.
 
 | Document | What it answers |
 |---|---|
@@ -14,4 +14,4 @@ Admins manage doctors and schedules.
 | [Spec](docs/SPEC.md) | Data model, API, agent design, business rules |
 | [Phases](docs/PHASES.md) | Build order and exit checks |
 
-Folders: `backend/` (FastAPI + agent), `frontend/` (React app), `docs/`.
+Folders: `backend/` (FastAPI + agent), `frontend/` (Next.js app), `docs/`.
