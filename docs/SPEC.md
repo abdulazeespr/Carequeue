@@ -62,6 +62,8 @@ unique(`session_id`, `patient_id`) where status = `booked`.
    replaces only dates that never issued a token; cancelled dates stay cancelled.
 7. A cancelled date can be reopened, but its cancelled bookings stay cancelled.
 8. One doctor cannot have overlapping active schedules on the same weekday.
+9. A deactivated doctor or schedule takes no new bookings; existing ones remain.
+10. Patients can cancel their own booking until the session ends.
 
 ## Sign-in rules
 - Phone numbers are 10 digit Indian numbers; spaces, dashes and `+91` are accepted.
@@ -79,7 +81,8 @@ The browser adds the `/api` prefix; the rewrite removes it.
 | `GET /auth/me`, `POST /auth/logout` | signed in |
 | `GET /admin/me` | admin |
 | `GET /doctors`, `GET /doctors/{id}/sessions` | user |
-| `GET /me/appointments` | user |
+| `GET /me/appointments`, `POST /me/appointments` | user |
+| `POST /me/appointments/{id}/cancel` | user |
 | `POST /chat` (SSE stream), `GET /chat/history` | user |
 | `POST /chat/confirm` (approve or reject a pending action) | user |
 | `GET/POST/PATCH /admin/doctors` | admin |
