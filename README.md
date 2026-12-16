@@ -1,0 +1,17 @@
+# HelpBooking
+
+Hospital appointment booking with a chat assistant. Patients sign in with name and phone,
+then ask which doctors are available, book one, and check their token number.
+Admins manage doctors and schedules.
+
+**Status:** planning. No code yet.
+
+| Document | What it answers |
+|---|---|
+| [Discussion](docs/DISCUSSION.md) | Name, key decisions, risks, open questions |
+| [PRD](docs/PRD.md) | What we build and for whom |
+| [Tech stack](docs/TECH_STACK.md) | What we build it with, and why |
+| [Spec](docs/SPEC.md) | Data model, API, agent design, business rules |
+| [Phases](docs/PHASES.md) | Build order and exit checks |
+
+Folders: `backend/` (FastAPI + agent), `frontend/` (React app), `docs/`.
