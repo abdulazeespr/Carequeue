@@ -1,36 +1,113 @@
 # CareQueue
 
-Hospital appointment booking with a chat assistant. Patients sign in with name and phone,
-then ask which doctors are available, book one, and check their token number.
-Admins manage doctors and schedules.
+Hospital appointment booking with a chat assistant. A patient signs in with name and phone,
+asks which doctors are available, books one and gets a token number. An admin manages
+doctors, schedules and bookings.
 
-**Status:** demo project. Phases 0 to 4 are in place, including the chat assistant. Hardening is next.
+> **Demo project. Use made-up data only.** Patients sign in with name and phone number and no
+> one-time code, so anyone who knows both can open that account. Chat messages are sent to
+> Google Gemini, whose free tier may use them to improve Google products.
 
-| Document | What it answers |
+## Features
+
+**Patients**
+- Chat to find doctors by name, specialty or date
+- Book or cancel, with a Confirm button before anything is saved
+- See token numbers in the chat and in "My bookings"
+
+**Admins**
+- Add and edit doctors and their weekly schedules
+- Cancel or reopen a date
+- View bookings and mark them completed or cancelled
+
+## Tech stack
+
+| Layer | Choice |
 |---|---|
-| [Discussion](docs/DISCUSSION.md) | Name, key decisions, risks, open questions |
-| [PRD](docs/PRD.md) | What we build and for whom |
-| [Tech stack](docs/TECH_STACK.md) | What we build it with, and why |
-| [Spec](docs/SPEC.md) | Data model, API, agent design, business rules |
-| [Phases](docs/PHASES.md) | Build order and exit checks |
+| Frontend | Next.js (App Router), TypeScript, Tailwind CSS |
+| Backend | Python 3.12, FastAPI, Pydantic |
+| Database | PostgreSQL 16, SQLAlchemy 2 (async), Alembic |
+| Agent | LangGraph, LangChain, Google Gemini |
+| Tracing | LangSmith (optional) |
+| Run | Docker Compose |
 
-Folders: `backend/` (FastAPI + agent), `frontend/` (Next.js app), `docs/`.
+## How it works
 
-## Run
+```
+Next.js  --/api-->  FastAPI
+                      |-- REST routes ------------> use cases --> PostgreSQL
+                      |-- chat --> LangGraph agent --> tools ----^
+```
 
-Needs Docker.
+- Chat and REST call the same use cases, so booking rules are identical.
+- The server sets the patient's identity. The model cannot choose it.
+- Token numbers come from the database under a row lock, so two people never get the same one.
+
+## Quick start
+
+Needs Docker and a free [Google AI Studio](https://aistudio.google.com) key.
 
 ```bash
-cp .env.example .env    # then fill in JWT_SECRET, ADMIN_PHONE and ADMIN_PASSWORD
+git clone https://github.com/abdulazeespr/Carequeue.git
+cd Carequeue
+cp .env.example .env
+```
+
+Fill in `.env`:
+
+| Variable | What it is |
+|---|---|
+| `JWT_SECRET` | 32 characters or more, for example from `openssl rand -hex 32` |
+| `ADMIN_PHONE`, `ADMIN_PASSWORD` | First admin: 10 digit phone, password of 8 or more characters |
+| `GOOGLE_API_KEY` | For the chat assistant |
+| `LANGSMITH_API_KEY` | Optional, for tracing |
+
+```bash
 docker compose up --build
 docker compose exec backend python -m app.seed_admin    # once, in a second terminal
 ```
 
-- Patient sign-in: http://localhost:3000/login
-- Admin sign-in: http://localhost:3000/admin/login
-- API docs: http://localhost:8000/docs
-- Tests: `docker compose exec backend pytest`
-- Chat test conversations (uses the real model):
-  `docker compose exec backend python -m evals.run --delay 10`
+| Page | Address |
+|---|---|
+| Patient sign-in | http://localhost:3000/login |
+| Admin sign-in | http://localhost:3000/admin/login |
+| API docs | http://localhost:8000/docs |
 
-The chat needs `GOOGLE_API_KEY` in `.env`; `LANGSMITH_API_KEY` is optional.
+A new database is empty. Sign in as admin and add a doctor and a schedule first.
+
+## Tests
+
+```bash
+docker compose exec backend pytest                           # no model calls
+docker compose exec backend python -m evals.run --delay 10   # 20 chats with the real model
+```
+
+## Project layout
+
+```
+backend/app/
+  domain/          entities and booking rules
+  application/     use cases
+  infrastructure/  database, security, model, tracing
+  api/             FastAPI routes
+  agent/           LangGraph graph and tools
+backend/tests/     automated tests
+backend/evals/     chat test conversations
+frontend/src/      Next.js pages and features
+docs/              planning documents
+```
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Product requirements](docs/PRD.md) | Users, stories, screens, scope |
+| [Technical spec](docs/SPEC.md) | Data model, API, agent, booking rules |
+| [Tech stack](docs/TECH_STACK.md) | Choices and reasons |
+| [Phases](docs/PHASES.md) | Build plan |
+| [Discussion](docs/DISCUSSION.md) | Decisions, risks, open questions |
+
+## Status
+
+Phases 0 to 4 are done: setup, sign-in, admin, booking and the chat assistant.
+Phase 5 (message limits, error handling, end-to-end test) is next.
