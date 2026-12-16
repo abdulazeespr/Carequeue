@@ -27,11 +27,11 @@ is `GOOGLE_API_KEY`, created in Google AI Studio.
 
 | Model ID | Use |
 |---|---|
-| `gemini-3.8-flash` | Default |
-| `gemini-3.5-flash-lite` | Lighter option if the default hits its limits |
+| `gemini-3.5-flash-lite` | Default: passed all 20 test conversations on 2026-12-16 |
+| `gemini-3.8-flash` | Alternative: returned 503 and 504 errors in testing that day |
 
 Checked on Google's pricing and models pages on 2026-12-16. Free-tier request limits are not
-published there; see the rate limit page in AI Studio. One chat message can use several model
+published there; testing hit a limit of 15 requests a minute on the default model. One chat message can use several model
 requests (one per tool step). Content sent on the free tier is used to improve Google's
 products, so use made-up data only.
 
