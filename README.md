@@ -4,7 +4,7 @@ Hospital appointment booking with a chat assistant. Patients sign in with name a
 then ask which doctors are available, book one, and check their token number.
 Admins manage doctors and schedules.
 
-**Status:** demo project. Phases 0 (setup) and 1 (data and sign-in) are in place.
+**Status:** demo project. Phases 0 to 2 (setup, sign-in, admin) are in place.
 
 | Document | What it answers |
 |---|---|

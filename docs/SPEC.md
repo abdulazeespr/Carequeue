@@ -58,6 +58,10 @@ unique(`session_id`, `patient_id`) where status = `booked`.
 4. Cancelled token numbers are not reused.
 5. Admin edits to a schedule do not move existing bookings. Cancelling a date cancels its
    bookings, and the patient sees that status in chat.
+6. Sessions cover today and the next 6 days. Editing a schedule or deactivating a doctor
+   replaces only dates that never issued a token; cancelled dates stay cancelled.
+7. A cancelled date can be reopened, but its cancelled bookings stay cancelled.
+8. One doctor cannot have overlapping active schedules on the same weekday.
 
 ## Sign-in rules
 - Phone numbers are 10 digit Indian numbers; spaces, dashes and `+91` are accepted.
@@ -80,7 +84,7 @@ The browser adds the `/api` prefix; the rewrite removes it.
 | `POST /chat/confirm` (approve or reject a pending action) | user |
 | `GET/POST/PATCH /admin/doctors` | admin |
 | `GET/POST/PATCH /admin/schedules` | admin |
-| `PATCH /admin/sessions/{id}` | admin |
+| `GET /admin/sessions`, `PATCH /admin/sessions/{id}` | admin |
 | `GET/PATCH /admin/appointments` | admin |
 
 `POST /auth/login` must refuse admin accounts, otherwise the passwordless login would give
