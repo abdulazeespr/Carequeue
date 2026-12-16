@@ -6,7 +6,7 @@
 | Data fetching | TanStack Query; SSE for chat streaming | Little code, live replies |
 | Backend | Python 3.12, FastAPI, Pydantic | Typed, async, automatic API docs |
 | Database | PostgreSQL 16 | Transactions and constraints keep tokens correct |
-| ORM, migrations | SQLAlchemy 2, Alembic | Standard pairing |
+| ORM, migrations | SQLAlchemy 2 (async, `asyncpg`), Alembic | Standard pairing |
 | Agent flow | LangGraph | Tool loop, saved chat state, pause for Confirm |
 | Model and tools | LangChain (`langchain-anthropic`) | Provider can be swapped by config |
 | Tracing, evals | LangSmith | See every tool call, run test conversations |

@@ -9,6 +9,30 @@ Next.js app  --/api rewrite (REST, SSE)-->  FastAPI
                                                      |-- LangSmith traces
 ```
 
+## Code structure
+A light version of clean architecture.
+
+```
+backend/app/
+  domain/          entities and booking rules, plain Python
+  application/     use cases (book, cancel, search) and repository interfaces
+  infrastructure/  SQLAlchemy models and repositories, LLM, security
+  api/             FastAPI routes and Pydantic schemas
+  agent/           LangGraph graph and tools
+frontend/src/
+  app/             Next.js routes
+  features/        auth, chat, admin
+  lib/             API client
+```
+
+- `domain` imports nothing from the other layers; `application` imports only `domain`.
+- `api/` and `agent/` call the same use cases, so chat and REST follow identical rules.
+  Where this spec says "service layer", it means these use cases.
+- SQLAlchemy stays inside `infrastructure`, including the token row lock (behind a
+  repository method). Database models are mapped to domain entities.
+- FastAPI dependency injection does the wiring.
+- No interface for every class, no CQRS, no separate DI container.
+
 ## Data model
 | Table | Main columns |
 |---|---|
