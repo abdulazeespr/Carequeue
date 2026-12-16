@@ -59,6 +59,12 @@ unique(`session_id`, `patient_id`) where status = `booked`.
 5. Admin edits to a schedule do not move existing bookings. Cancelling a date cancels its
    bookings, and the patient sees that status in chat.
 
+## Sign-in rules
+- Phone numbers are 10 digit Indian numbers; spaces, dashes and `+91` are accepted.
+- Names are compared ignoring case and extra spaces.
+- The session is a JWT in an httpOnly cookie, valid for 12 hours. The role is read from the
+  database on every request.
+
 ## API
 The browser adds the `/api` prefix; the rewrite removes it.
 
@@ -66,6 +72,8 @@ The browser adds the `/api` prefix; the rewrite removes it.
 |---|---|
 | `POST /auth/login` (name, phone) | public |
 | `POST /auth/admin/login` (phone, password) | public |
+| `GET /auth/me`, `POST /auth/logout` | signed in |
+| `GET /admin/me` | admin |
 | `GET /doctors`, `GET /doctors/{id}/sessions` | user |
 | `GET /me/appointments` | user |
 | `POST /chat` (SSE stream), `GET /chat/history` | user |

@@ -4,7 +4,7 @@ Hospital appointment booking with a chat assistant. Patients sign in with name a
 then ask which doctors are available, book one, and check their token number.
 Admins manage doctors and schedules.
 
-**Status:** demo project. Phase 0 (setup) is in place.
+**Status:** demo project. Phases 0 (setup) and 1 (data and sign-in) are in place.
 
 | Document | What it answers |
 |---|---|
@@ -21,10 +21,12 @@ Folders: `backend/` (FastAPI + agent), `frontend/` (Next.js app), `docs/`.
 Needs Docker.
 
 ```bash
-cp .env.example .env
+cp .env.example .env    # then fill in JWT_SECRET, ADMIN_PHONE and ADMIN_PASSWORD
 docker compose up --build
+docker compose exec backend python -m app.seed_admin    # once, in a second terminal
 ```
 
-- App: http://localhost:3000
+- Patient sign-in: http://localhost:3000/login
+- Admin sign-in: http://localhost:3000/admin/login
 - API docs: http://localhost:8000/docs
 - Tests: `docker compose exec backend pytest`
