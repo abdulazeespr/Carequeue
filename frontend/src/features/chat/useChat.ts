@@ -55,6 +55,8 @@ export function useChat(onBookingsChanged: () => void) {
     try {
       await postStream(path, body, onEvent);
     } catch (cause) {
+      // Show what the server really holds, so a waiting confirm card is not lost.
+      await load();
       add({ role: "error", text: (cause as Error).message });
     }
     setBusy(false);
@@ -73,8 +75,12 @@ export function useChat(onBookingsChanged: () => void) {
       return card && run("/chat/confirm", { id: card.id, approved });
     },
     async newChat() {
-      await api("/chat/new", undefined, "POST");
-      await load();
+      try {
+        await api("/chat/new", undefined, "POST");
+        await load();
+      } catch (cause) {
+        setMessages((all) => [...all, { role: "error", text: (cause as Error).message }]);
+      }
     },
   };
 }

@@ -18,6 +18,7 @@ from app.domain.errors import (
 from app.infrastructure.checkpoints import postgres_checkpointer
 from app.infrastructure.config import settings
 from app.infrastructure.llm import chat_model
+from app.infrastructure.masking import mask_logs
 from app.infrastructure.session_job import keep_sessions_filled
 
 
@@ -33,6 +34,7 @@ async def chat_graph(app: FastAPI):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    mask_logs()
     job = asyncio.create_task(keep_sessions_filled()) if settings.session_job_enabled else None
     async with chat_graph(app):
         yield

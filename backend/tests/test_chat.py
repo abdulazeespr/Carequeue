@@ -1,6 +1,7 @@
 """The agent with a scripted model: no network, but the real graph, tools and database."""
 
 import json
+import logging
 
 import pytest
 from langchain_core.language_models import BaseChatModel
@@ -9,9 +10,11 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.checkpoint.memory import MemorySaver
 
 from app.agent.graph import build_graph
+from app.api import rate_limit
 from app.api.chat import get_graph
+from app.infrastructure.config import settings
 from app.infrastructure.database import get_session_factory
-from app.infrastructure.tracing import PHONE
+from app.infrastructure.masking import PHONE, MaskingFormatter
 from app.main import app
 from tests.conftest import Session
 from tests.test_booking import ASHA, BINU, session_id, sign_in  # noqa: F401
@@ -162,3 +165,28 @@ def test_busy_model_gives_a_clear_message(client, model, session_id):
 def test_phone_numbers_are_masked_for_tracing():
     text = "Call 9876543210 or +91 98765-43210. Fee 300, id 12345."
     assert PHONE.sub("[phone]", text) == "Call [phone] or [phone]. Fee 300, id 12345."
+
+
+def test_phone_numbers_are_masked_in_logs():
+    formatter = MaskingFormatter(logging.Formatter("%(message)s"))
+    try:
+        raise ValueError("duplicate phone 9876543210")
+    except ValueError as error:
+        record = logging.LogRecord(
+            "t", logging.ERROR, "f", 1, "login %s", ("9876543210",), (type(error), error, None)
+        )
+    line = formatter.format(record)
+    assert "9876543210" not in line and line.count("[phone]") == 2
+
+
+def test_messages_per_minute_are_limited(client, model, session_id, monkeypatch):
+    monkeypatch.setattr(settings, "chat_messages_per_minute", 2)
+    clock = [1000.0]
+    monkeypatch.setattr(rate_limit.time, "monotonic", lambda: clock[0])
+    model.replies += [AIMessage("one"), AIMessage("two"), AIMessage("three")]
+    say(client)
+    say(client)
+    refused = client.post("/chat", json={"message": "again"})
+    assert refused.status_code == 429 and "wait a minute" in refused.json()["detail"]
+    clock[0] += 61
+    assert of_type(say(client), "text")[0]["text"] == "three"

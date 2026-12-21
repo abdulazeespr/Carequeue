@@ -24,6 +24,7 @@ services:
       LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: carequeue
+      CHAT_MESSAGES_PER_MINUTE: ${CHAT_MESSAGES_PER_MINUTE:-10}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -46,5 +47,22 @@ services:
     depends_on:
       - backend
 
+  # End-to-end test: docker compose run --rm e2e
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    profiles: ["e2e"]
+    network_mode: "service:frontend" # so the app is on localhost, as in a real browser
+    environment:
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    working_dir: /e2e
+    volumes:
+      - ./e2e:/e2e
+      - e2e-modules:/e2e/node_modules
+    command: sh -c "npm install --no-save --no-package-lock && npx playwright test"
+    depends_on:
+      - frontend
+
 volumes:
   db-data:
+  e2e-modules:

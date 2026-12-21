@@ -75,11 +75,15 @@ docker compose exec backend python -m app.seed_admin    # once, in a second term
 
 A new database is empty. Sign in as admin and add a doctor and a schedule first.
 
+The chat accepts 10 messages a minute from each patient (`CHAT_MESSAGES_PER_MINUTE`).
+The browser test needs the app running and the admin seeded, and leaves a demo doctor behind.
+
 ## Tests
 
 ```bash
 docker compose exec backend pytest                           # no model calls
 docker compose exec backend python -m evals.run --delay 10   # 20 chats with the real model
+docker compose run --rm e2e                                  # browser test, uses the real model
 ```
 
 ## Project layout
@@ -94,6 +98,7 @@ backend/app/
 backend/tests/     automated tests
 backend/evals/     chat test conversations
 frontend/src/      Next.js pages and features
+e2e/               browser test
 docs/              planning documents
 ```
 
@@ -109,5 +114,4 @@ docs/              planning documents
 
 ## Status
 
-Phases 0 to 4 are done: setup, sign-in, admin, booking and the chat assistant.
-Phase 5 (message limits, error handling, end-to-end test) is next.
+All phases (0 to 5) are done: the MVP is complete.

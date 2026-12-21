@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.5-flash-lite"
     langsmith_api_key: str = ""
     langsmith_project: str = "carequeue"
+    chat_messages_per_minute: int = 10
 
 
 settings = Settings()

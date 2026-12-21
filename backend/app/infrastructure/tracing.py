@@ -1,14 +1,11 @@
 """LangSmith tracing with phone numbers masked. Off when no key is set."""
 
-import re
-
 from langchain_core.tracers import LangChainTracer
 from langsmith import Client
 from langsmith.anonymizer import create_anonymizer
 
 from app.infrastructure.config import settings
-
-PHONE = re.compile(r"(?<!\d)(\+91[\s-]?)?\d{5}[\s-]?\d{5}(?!\d)")
+from app.infrastructure.masking import PHONE
 
 
 def tracing_callbacks(project: str | None = None) -> list:

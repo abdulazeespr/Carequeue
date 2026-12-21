@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent import conversation
 from app.api.deps import require_patient
+from app.api.rate_limit import count_message
 from app.api.schemas import ChatIn, ConfirmIn
 from app.domain.entities import User
 from app.infrastructure.chat_threads import current_thread, new_thread
@@ -72,6 +73,7 @@ async def send(body: ChatIn, config: dict = Depends(chat_config), graph=Depends(
     lock = lock_for(config)
     if await conversation.pending_confirmation(graph, config):
         raise HTTPException(409, "Please press Confirm or No first")
+    count_message(config["configurable"]["user_id"])
     return stream(lock, conversation.send(graph, config, body.message))
 
 
