@@ -110,6 +110,7 @@ docs/              planning documents
 | [Technical spec](docs/SPEC.md) | Data model, API, agent, booking rules |
 | [Tech stack](docs/TECH_STACK.md) | Choices and reasons |
 | [Phases](docs/PHASES.md) | Build plan |
+| [Deployment](docs/DEPLOY.md) | Vercel, Render and Neon |
 | [Discussion](docs/DISCUSSION.md) | Decisions, risks, open questions |
 
 ## Status
