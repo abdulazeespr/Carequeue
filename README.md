@@ -8,6 +8,17 @@ doctors, schedules and bookings.
 > one-time code, so anyone who knows both can open that account. Chat messages are sent to
 > Google Gemini, whose free tier may use them to improve Google products.
 
+## Demo accounts
+
+For the deployed demo. Use made-up data only.
+
+| Account | Page | Sign in with |
+|---|---|---|
+| Admin | `/admin/login` | Phone `9000000001`, password `Demo-2fb1bc5efa35` |
+| Patient | `/login` | Name `Demo Patient`, phone `9000000002` |
+
+A new database does not have these. See [Deployment](docs/DEPLOY.md).
+
 ## Features
 
 **Patients**

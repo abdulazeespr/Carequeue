@@ -46,6 +46,15 @@ Run once on your own computer, after the backend is up. It uses `ADMIN_PHONE` an
 docker compose run --rm --no-deps -e DATABASE_URL="THE-STRING-FROM-STEP-1" backend python -m app.seed_admin
 ```
 
+To add six made-up doctors with weekly schedules:
+
+```bash
+docker compose run --rm --no-deps -e DATABASE_URL="THE-STRING-FROM-STEP-1" backend python -m app.seed_demo
+```
+
+For the demo admin listed in the README, add
+`-e ADMIN_PHONE=9000000001 -e ADMIN_PASSWORD=...` to the `seed_admin` command.
+
 ## 4. Frontend (Vercel)
 
 Set `BACKEND_URL` to `https://YOUR-SERVICE.onrender.com` (no slash at the end), then
