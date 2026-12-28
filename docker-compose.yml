@@ -47,6 +47,21 @@ services:
     depends_on:
       - backend
 
+  # Voice worker: docker compose --profile voice up --build voice
+  voice:
+    build:
+      context: ./backend
+      args:
+        REQUIREMENTS: requirements-voice.txt
+    profiles: ["voice"]
+    command: python -m app.voice.worker start # restart after code changes
+    environment:
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    volumes:
+      - ./backend/app:/srv/app
+
   # End-to-end test: docker compose run --rm e2e
   e2e:
     image: mcr.microsoft.com/playwright:v1.66.1-noble

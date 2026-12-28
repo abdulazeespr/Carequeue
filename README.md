@@ -122,6 +122,7 @@ docs/              planning documents
 | [Tech stack](docs/TECH_STACK.md) | Choices and reasons |
 | [Phases](docs/PHASES.md) | Build plan |
 | [Deployment](docs/DEPLOY.md) | Vercel, Render and Neon |
+| [Voice plan](docs/VOICE.md) | Voice assistant, in progress |
 | [Discussion](docs/DISCUSSION.md) | Decisions, risks, open questions |
 
 ## Status
