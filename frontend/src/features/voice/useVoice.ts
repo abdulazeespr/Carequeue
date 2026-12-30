@@ -26,7 +26,7 @@ function explain(cause: unknown): string {
 }
 
 /** One voice call: microphone, LiveKit room, assistant audio and live captions. */
-export function useVoice(onEnd: () => void) {
+export function useVoice(onChatChanged: () => void) {
   const [status, setStatus] = useState<Status>("off");
   const [muted, setMuted] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
@@ -45,8 +45,8 @@ export function useVoice(onEnd: () => void) {
     setStatus("off");
     setMuted(false);
     setError(message);
-    onEnd(); // the call added to the chat, and may have left a card to confirm
-  }, [onEnd]);
+    onChatChanged();
+  }, [onChatChanged]);
 
   useEffect(() => () => end(), [end]);
 
@@ -107,6 +107,12 @@ export function useVoice(onEnd: () => void) {
         }
       });
 
+      // The card and messages come from the server, as in typed chat.
+      room.registerTextStreamHandler("carequeue.chat-changed", async (reader) => {
+        await reader.readAll();
+        if (active()) onChatChanged();
+      });
+
       call.timer = setTimeout(() => active() && end(NO_ANSWER), ANSWER_WITHIN_MS);
       await room.connect(url, token);
       if (!active()) return void room.disconnect();
@@ -123,5 +129,18 @@ export function useVoice(onEnd: () => void) {
     setMuted(!muted);
   }
 
-  return { status, muted, lines, error, start, end: () => end(), toggleMute };
+  /** A tap on the confirm card. The assistant says the result. */
+  async function answer(id: string, approved: boolean) {
+    const room = current.current?.room;
+    const assistant = room && [...room.remoteParticipants.keys()][0];
+    if (!assistant) throw new Error("The call has ended. Please press the button again.");
+    await room.localParticipant.performRpc({
+      destinationIdentity: assistant,
+      method: "carequeue.confirm",
+      payload: JSON.stringify({ id, approved }),
+    });
+  }
+
+  const connected = status !== "off" && status !== "connecting";
+  return { status, connected, muted, lines, error, start, end: () => end(), toggleMute, answer };
 }

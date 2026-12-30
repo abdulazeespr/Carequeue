@@ -1,8 +1,7 @@
 # CareQueue: Voice Plan
 
-Status: **steps 1 to 3 are built.** Patients can call the assistant from the chat page and ask
-about doctors and their bookings. It cannot save a booking by voice yet: it asks the patient to
-end the call and press Confirm or No on screen. Steps 4 and 5 are not started.
+Status: **steps 1 to 4 are built.** Patients can call the assistant from the chat page, ask about
+doctors, and book or cancel by tapping Confirm. Step 5 is not started.
 
 ## Goal
 On the chat page, a patient taps a mic button, talks to the assistant and hears the reply.
@@ -31,16 +30,17 @@ It connects out to LiveKit, so it needs no public address.
    We override the voice agent's `llm_node` instead.
 3. **Identity comes from the token.** FastAPI puts the user id in it after checking the login.
    The worker never takes identity from speech.
-4. **Confirm stays a button.** The worker sends the card to the browser. The tap goes back to
-   the worker (LiveKit RPC) with the card id, so the result can be spoken. The worker checks
-   the caller and the card id, as `/chat/confirm` does.
+4. **Confirm stays a button.** The tap goes to the worker (LiveKit RPC) with the card id, so
+   the result can be spoken. The worker checks the caller and the card id, as `/chat/confirm`
+   does. The card itself is not sent over the call: the worker tells the browser that the chat
+   changed, and the browser reloads it from the server, as typed chat does.
 5. **Voice and typed chat share one conversation thread.**
 
 ## Chat events in voice
 | Event | What the patient gets |
 |---|---|
 | `text` | Spoken as it arrives, and shown |
-| `confirm` | Card shown; "Please check the details and press Confirm" |
+| `confirm` | Card shown; "Please check the details on the screen, then press Confirm or No" |
 | `notice` | Spoken and shown |
 | `error` | Spoken and shown |
 
@@ -101,7 +101,7 @@ A PostgreSQL lock allows one turn at a time per conversation, typed or spoken. T
 messages per minute is counted inside each call, separately from typed chat (step 5).
 
 The entry pass from `POST /voice/token` is valid for 2 minutes to join, for one new private room,
-and allows only the microphone. Each patient can start 3 calls a minute
+and allows the microphone and data messages (for the tap), but no camera or screen. Each patient can start 3 calls a minute
 (`voice_calls_per_minute`). The pass holds the patient's id, not their name or phone.
 
 Browser test of a real call, with everything running (uses a little credit):

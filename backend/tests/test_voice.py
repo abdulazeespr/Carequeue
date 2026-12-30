@@ -38,7 +38,7 @@ def test_a_pass_opens_one_private_room_for_a_short_time(client):
     client.post("/auth/login", json=PATIENT)
     first, second = get_pass(client), get_pass(client)
     assert first["video"]["room"] != second["video"]["room"]
-    assert first["video"]["canPublishSources"] == ["microphone"]
+    assert first["video"]["canPublishSources"] == ["microphone"]  # no camera or screen
     assert not first["video"].get("roomAdmin") and not first["video"].get("roomCreate")
     assert first["exp"] - first["nbf"] <= 120
     assert [a["agentName"] for a in first["roomConfig"]["agents"]] == [AGENT_NAME]

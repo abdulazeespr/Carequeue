@@ -46,6 +46,57 @@ def test_a_spoken_booking_waits_for_the_button(client, model, session_id):
     assert client.get("/chat/history").json()["confirm"]["action"] == "book"
 
 
+def tap(user_id: int, card_id: str, approved: bool = True) -> str:
+    async def collect():
+        graph = app.dependency_overrides[get_graph]()
+        words = turn.answer(graph, user_id, card_id, approved, Session)
+        return "".join([piece async for piece in words])
+
+    return asyncio.run(collect())
+
+
+def waiting_card(client) -> dict:
+    return client.get("/chat/history").json()["confirm"]
+
+
+def test_a_tap_books_and_the_result_is_spoken(client, model, session_id):
+    model.replies.append(calls(("book_appointment", {"session_id": session_id})))
+    user_id = patient(client)
+    speak(user_id, "book it")
+    card = waiting_card(client)
+    model.replies.append(AIMessage("See you there."))
+    said = tap(user_id, card["id"])
+    assert "Booked. Token 1" in said and said.endswith("See you there.")
+    assert [b["token_number"] for b in bookings(client)] == [1]
+    assert tap(user_id, card["id"]) == turn.NO_LONGER_WAITING
+
+
+def test_an_old_card_cannot_approve_a_newer_request(client, model, session_id):
+    book = calls(("book_appointment", {"session_id": session_id}))
+    user_id = patient(client)
+    model.replies.append(book)
+    speak(user_id, "book it")
+    assert tap(user_id, "old-card") == turn.NO_LONGER_WAITING
+    assert bookings(client) == [] and waiting_card(client)
+    model.replies.append(AIMessage("Okay."))
+    assert tap(user_id, waiting_card(client)["id"], approved=False) == "Okay."
+    assert bookings(client) == [] and waiting_card(client) is None
+
+
+def test_a_booking_can_be_cancelled_by_voice(client, model, session_id):
+    user_id = patient(client)
+    model.replies.append(calls(("book_appointment", {"session_id": session_id})))
+    speak(user_id, "book it")
+    model.replies.append(AIMessage("Done."))
+    tap(user_id, waiting_card(client)["id"])
+    [mine] = bookings(client)
+    model.replies.append(calls(("cancel_appointment", {"appointment_id": mine["id"]})))
+    speak(user_id, "cancel it")
+    model.replies.append(AIMessage("Done."))
+    assert "Cancelled your booking" in tap(user_id, waiting_card(client)["id"])
+    assert bookings(client)[0]["status"] == "cancelled"
+
+
 def test_voice_and_typed_turns_do_not_run_together(client, model, session_id, monkeypatch):
     monkeypatch.setattr(turn, "LOCK_WAIT_SECONDS", 0)
     user_id = patient(client)

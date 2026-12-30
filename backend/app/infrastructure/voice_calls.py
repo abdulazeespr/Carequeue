@@ -40,7 +40,7 @@ def create_pass(user_id: int) -> str:
                 room_join=True,
                 room=room,
                 can_publish_sources=["microphone"],
-                can_publish_data=False,
+                can_publish_data=True,  # carries the tap on Confirm
             )
         )
         .with_room_config(

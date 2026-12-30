@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useVoice, type Status } from "./useVoice";
+import type { useVoice, Status } from "./useVoice";
 
 const LABELS: Record<Exclude<Status, "off">, string> = {
   connecting: "Connecting...",
@@ -11,8 +11,7 @@ const LABELS: Record<Exclude<Status, "off">, string> = {
 const MAIN = "rounded bg-teal-700 px-4 py-1 font-medium text-white";
 const PLAIN = "rounded border border-slate-300 px-4 py-1";
 
-export function VoicePanel({ onEnd }: { onEnd: () => void }) {
-  const voice = useVoice(onEnd);
+export function VoicePanel({ voice }: { voice: ReturnType<typeof useVoice> }) {
   const [asking, setAsking] = useState(false);
   const captions = useRef<HTMLDivElement>(null);
   const inCall = voice.status !== "off";

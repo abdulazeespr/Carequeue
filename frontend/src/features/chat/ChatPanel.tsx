@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useVoice } from "@/features/voice/useVoice";
 import { VoicePanel } from "@/features/voice/VoicePanel";
 import { ConfirmCard } from "./ConfirmCard";
 import { MyBookings, useBookings } from "./MyBookings";
@@ -19,6 +20,13 @@ const EXAMPLES = ["Which doctors are available?", "What is my token number?"];
 export function ChatPanel() {
   const { bookings, reload } = useBookings();
   const chat = useChat(reload);
+  const reloadChat = chat.reload;
+  const voice = useVoice(
+    useCallback(() => {
+      reloadChat();
+      reload();
+    }, [reloadChat, reload]),
+  );
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const blocked = chat.busy || chat.card !== null;
@@ -53,11 +61,18 @@ export function ChatPanel() {
               {message.text}
             </p>
           ))}
-          {chat.card && <ConfirmCard card={chat.card} onAnswer={chat.answer} />}
+          {chat.card && (
+            <ConfirmCard
+              card={chat.card}
+              onAnswer={(approved) =>
+                voice.connected ? chat.answerInCall((id) => voice.answer(id, approved)) : chat.answer(approved)
+              }
+            />
+          )}
           {chat.busy && <p className="text-sm text-slate-500">Working...</p>}
           <div ref={end} />
         </div>
-        <VoicePanel onEnd={chat.reload} />
+        <VoicePanel voice={voice} />
         <form onSubmit={submit} className="mt-3 flex gap-2">
           <input
             value={text}

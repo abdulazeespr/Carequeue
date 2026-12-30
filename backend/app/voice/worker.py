@@ -1,5 +1,11 @@
 """Voice worker: speech to text, the CareQueue agent, text to speech (docs/VOICE.md)."""
 
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator
+
+from livekit import rtc
 from livekit.agents import (
     Agent,
     AgentServer,
@@ -9,6 +15,7 @@ from livekit.agents import (
     cli,
     inference,
     llm,
+    room_io,
 )
 
 from app.agent.graph import build_graph
@@ -18,12 +25,39 @@ from app.infrastructure.database import get_session_factory
 from app.infrastructure.llm import chat_model
 from app.infrastructure.masking import mask_logs
 from app.infrastructure.voice_calls import patient_id
-from app.voice import AGENT_NAME, turn
+from app.voice import AGENT_NAME, CHANGED_TOPIC, CONFIRM_METHOD, turn
 
 GREETING = "Hello, this is the CareQueue voice assistant. How can I help?"
 NOT_SET_UP = "The assistant is not set up. Please type your message later."
 
 server = AgentServer(num_idle_processes=1)
+logger = logging.getLogger(__name__)
+
+
+class Screen:
+    """Tells the caller's browser that the chat changed: new messages, or a card."""
+
+    def __init__(self, room: rtc.Room, identity: str) -> None:
+        self.room = room
+        self.identity = identity
+        self.tasks: set[asyncio.Task] = set()
+
+    def run(self, work) -> None:
+        """Run work that must finish even if the speech around it is cancelled."""
+        task = asyncio.create_task(work)
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    async def changed(self) -> None:
+        try:
+            await self.room.local_participant.send_text(
+                "", topic=CHANGED_TOPIC, destination_identities=[self.identity]
+            )
+        except Exception:
+            logger.info("The caller has left; the screen was not updated")
+
+    async def finish(self) -> None:
+        await asyncio.gather(*self.tasks, return_exceptions=True)
 
 
 class RepliesFromGraph(llm.LLM):
@@ -34,10 +68,11 @@ class RepliesFromGraph(llm.LLM):
 
 
 class CareQueueAgent(Agent):
-    def __init__(self, graph, user_id: int) -> None:
+    def __init__(self, graph, user_id: int, screen: Screen) -> None:
         super().__init__(instructions="")  # the graph has its own system prompt
         self.graph = graph
         self.user_id = user_id
+        self.screen = screen
 
     async def llm_node(self, chat_ctx: llm.ChatContext, tools, model_settings):
         said = next(
@@ -53,8 +88,32 @@ class CareQueueAgent(Agent):
         if self.graph is None:
             yield NOT_SET_UP
             return
-        async for words in turn.reply(self.graph, self.user_id, said, get_session_factory()):
-            yield words
+        try:
+            async for words in turn.reply(self.graph, self.user_id, said, get_session_factory()):
+                yield words
+        finally:
+            self.screen.run(self.screen.changed())  # also after an interruption
+
+    def answer(self, card_id: str, approved: bool) -> AsyncIterator[str]:
+        """Write in a task of its own, so that cutting off the speech cannot stop a booking."""
+        words: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def write() -> None:
+            try:
+                async for piece in turn.answer(
+                    self.graph, self.user_id, card_id, approved, get_session_factory()
+                ):
+                    words.put_nowait(piece)
+            finally:
+                words.put_nowait(None)
+                await self.screen.changed()
+
+        async def speak() -> AsyncIterator[str]:
+            while (piece := await words.get()) is not None:
+                yield piece
+
+        self.screen.run(write())
+        return speak()
 
 
 def create_session() -> AgentSession:
@@ -69,30 +128,50 @@ def create_session() -> AgentSession:
     )
 
 
-async def open_graph(ctx: JobContext):
-    """The agent graph for this call, or None without a model key."""
-    if not settings.google_api_key:
-        return None
-    checkpoints = postgres_checkpointer()
-    checkpointer = await checkpoints.__aenter__()
+async def open_graph():
+    """The agent graph for this call (None without a model key), and how to close it."""
+    checkpoints = postgres_checkpointer() if settings.google_api_key else None
+    graph = build_graph(chat_model(), await checkpoints.__aenter__()) if checkpoints else None
 
     async def close() -> None:
-        await checkpoints.__aexit__(None, None, None)
+        if checkpoints:
+            await checkpoints.__aexit__(None, None, None)
 
-    ctx.add_shutdown_callback(close)
-    return build_graph(chat_model(), checkpointer)
+    return graph, close
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
 async def entrypoint(ctx: JobContext) -> None:
     mask_logs()
-    graph = await open_graph(ctx)
+    graph, close_graph = await open_graph()
     await ctx.connect()
     caller = await ctx.wait_for_participant()
-    agent = CareQueueAgent(graph, patient_id(caller.identity))
+    screen = Screen(ctx.room, caller.identity)
+
+    async def shut_down() -> None:
+        await screen.finish()  # a booking being saved still needs the database
+        await close_graph()
+
+    ctx.add_shutdown_callback(shut_down)
+    agent = CareQueueAgent(graph, patient_id(caller.identity), screen)
     session = create_session()
-    # LiveKit records sessions unless told not to.
-    await session.start(agent=agent, room=ctx.room, record=False)
+
+    async def confirm(data: rtc.RpcInvocationData) -> str:
+        if data.caller_identity != caller.identity or graph is None:
+            raise rtc.RpcError(1500, "Not allowed")
+        tap = json.loads(data.payload)
+        session.interrupt()  # stop "please press Confirm" if it is still being said
+        # Not interruptible: the patient should hear whether it was saved.
+        session.say(agent.answer(str(tap["id"]), tap["approved"] is True), allow_interruptions=False)
+        return "ok"
+
+    await session.start(
+        agent=agent,
+        room=ctx.room,
+        room_options=room_io.RoomOptions(text_input=False),  # typed chat goes to the API
+        record=False,  # LiveKit records sessions unless told not to
+    )
+    ctx.room.local_participant.register_rpc_method(CONFIRM_METHOD, confirm)
     await session.say(GREETING)
 
 
