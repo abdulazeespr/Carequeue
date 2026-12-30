@@ -29,6 +29,7 @@ from app.voice import AGENT_NAME, CHANGED_TOPIC, CONFIRM_METHOD, turn
 
 GREETING = "Hello, this is the CareQueue voice assistant. How can I help?"
 NOT_SET_UP = "The assistant is not set up. Please type your message later."
+TIME_UP = "We have reached the time limit for this call. You can carry on by typing. Goodbye."
 
 server = AgentServer(num_idle_processes=1)
 logger = logging.getLogger(__name__)
@@ -128,6 +129,16 @@ def create_session() -> AgentSession:
     )
 
 
+async def end_at_time_limit(ctx: JobContext, session: AgentSession) -> None:
+    """A call left open would use up the free credit."""
+    await asyncio.sleep(settings.voice_call_minutes * 60)
+    try:
+        session.interrupt()
+        await session.say(TIME_UP, allow_interruptions=False)
+    finally:
+        await ctx.delete_room()
+
+
 async def open_graph():
     """The agent graph for this call (None without a model key), and how to close it."""
     checkpoints = postgres_checkpointer() if settings.google_api_key else None
@@ -149,12 +160,15 @@ async def entrypoint(ctx: JobContext) -> None:
     screen = Screen(ctx.room, caller.identity)
 
     async def shut_down() -> None:
+        if timer:
+            timer.cancel()
         await screen.finish()  # a booking being saved still needs the database
         await close_graph()
 
     ctx.add_shutdown_callback(shut_down)
     agent = CareQueueAgent(graph, patient_id(caller.identity), screen)
     session = create_session()
+    timer: asyncio.Task | None = None
 
     async def confirm(data: rtc.RpcInvocationData) -> str:
         if data.caller_identity != caller.identity or graph is None:
@@ -172,6 +186,7 @@ async def entrypoint(ctx: JobContext) -> None:
         record=False,  # LiveKit records sessions unless told not to
     )
     ctx.room.local_participant.register_rpc_method(CONFIRM_METHOD, confirm)
+    timer = asyncio.create_task(end_at_time_limit(ctx, session))
     await session.say(GREETING)
 
 

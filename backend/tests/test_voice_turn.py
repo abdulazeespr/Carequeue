@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage, SystemMessage
 
 from app.api.chat import get_graph
 from app.infrastructure.chat_threads import current_thread
+from app.infrastructure.config import settings
 from app.infrastructure.turn_lock import turn_lock
 from app.main import app
 from app.voice import turn
@@ -95,6 +96,16 @@ def test_a_booking_can_be_cancelled_by_voice(client, model, session_id):
     model.replies.append(AIMessage("Done."))
     assert "Cancelled your booking" in tap(user_id, waiting_card(client)["id"])
     assert bookings(client)[0]["status"] == "cancelled"
+
+
+def test_voice_and_typed_messages_share_one_limit(client, model, session_id, monkeypatch):
+    monkeypatch.setattr(settings, "chat_messages_per_minute", 2)
+    model.replies += [AIMessage("one"), AIMessage("two")]
+    say(client)
+    user_id = patient(client)
+    assert speak(user_id, "again") == "two"
+    assert "Too many messages" in speak(user_id, "and again")
+    assert client.post("/chat", json={"message": "typed"}).status_code == 429
 
 
 def test_voice_and_typed_turns_do_not_run_together(client, model, session_id, monkeypatch):

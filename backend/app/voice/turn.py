@@ -3,12 +3,10 @@
 import logging
 from collections.abc import AsyncIterator
 
-from fastapi import HTTPException
-
 from app.agent import conversation
-from app.api.rate_limit import count_message
 from app.infrastructure.chat_threads import current_thread, run_config
 from app.infrastructure.turn_lock import turn_lock
+from app.infrastructure.usage import count_message
 
 logger = logging.getLogger(__name__)
 
@@ -51,10 +49,8 @@ async def reply(graph, user_id: int, text: str, session_factory) -> AsyncIterato
             if await conversation.pending_confirmation(graph, config):
                 yield PRESS_BUTTON
                 return
-            try:
-                count_message(user_id)
-            except HTTPException as refused:
-                yield refused.detail
+            if refused := await count_message(session_factory, user_id):
+                yield refused
                 return
             async for words in spoken(conversation.send(graph, config, text)):
                 yield words

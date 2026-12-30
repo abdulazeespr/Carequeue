@@ -1,5 +1,6 @@
 """The agent with a scripted model: no network, but the real graph, tools and database."""
 
+import datetime as dt
 import json
 import logging
 
@@ -10,8 +11,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.checkpoint.memory import MemorySaver
 
 from app.agent.graph import build_graph
-from app.api import rate_limit
 from app.api.chat import get_graph
+from app.infrastructure import usage
 from app.infrastructure.config import settings
 from app.infrastructure.database import get_session_factory
 from app.infrastructure.masking import PHONE, MaskingFormatter
@@ -181,12 +182,12 @@ def test_phone_numbers_are_masked_in_logs():
 
 def test_messages_per_minute_are_limited(client, model, session_id, monkeypatch):
     monkeypatch.setattr(settings, "chat_messages_per_minute", 2)
-    clock = [1000.0]
-    monkeypatch.setattr(rate_limit.time, "monotonic", lambda: clock[0])
+    clock = [usage.utc_now()]
+    monkeypatch.setattr(usage, "utc_now", lambda: clock[0])
     model.replies += [AIMessage("one"), AIMessage("two"), AIMessage("three")]
     say(client)
     say(client)
     refused = client.post("/chat", json={"message": "again"})
     assert refused.status_code == 429 and "wait a minute" in refused.json()["detail"]
-    clock[0] += 61
+    clock[0] += dt.timedelta(seconds=61)
     assert of_type(say(client), "text")[0]["text"] == "three"

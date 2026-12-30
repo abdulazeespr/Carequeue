@@ -1,9 +1,12 @@
 """Voice passes. Signing one needs no network, so nothing here calls LiveKit."""
 
+import datetime as dt
+
 import jwt
 import pytest
 
-from app.infrastructure.config import settings
+from app.infrastructure import usage
+from app.infrastructure.config import Settings, settings
 from app.voice import AGENT_NAME
 from tests.test_auth import ADMIN, PATIENT, make_admin
 
@@ -57,6 +60,26 @@ def test_calls_per_minute_are_limited(client, monkeypatch):
     get_pass(client)
     refused = client.post("/voice/token")
     assert refused.status_code == 429 and "wait a minute" in refused.json()["detail"]
+
+
+def test_calls_per_day_are_limited(client, monkeypatch):
+    monkeypatch.setattr(settings, "voice_calls_per_day", 2)
+    clock = [usage.utc_now()]
+    monkeypatch.setattr(usage, "utc_now", lambda: clock[0])
+    client.post("/auth/login", json=PATIENT)
+    get_pass(client)
+    clock[0] += dt.timedelta(hours=1)
+    get_pass(client)
+    refused = client.post("/voice/token")
+    assert refused.status_code == 429 and "for today" in refused.json()["detail"]
+    clock[0] += dt.timedelta(hours=23, seconds=1)  # the first call is now a day old
+    get_pass(client)
+
+
+def test_a_startup_error_does_not_show_secrets():
+    with pytest.raises(ValueError) as error:
+        Settings(jwt_secret="short-secret-value")
+    assert "short-secret-value" not in str(error.value)
 
 
 def test_without_livekit_keys_voice_says_it_is_not_set_up(client, monkeypatch):

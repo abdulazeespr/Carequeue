@@ -1,7 +1,8 @@
 # CareQueue: Voice Plan
 
-Status: **steps 1 to 4 are built.** Patients can call the assistant from the chat page, ask about
-doctors, and book or cancel by tapping Confirm. Step 5 is not started.
+Status: **steps 1 to 4 are built, and step 5 except the live deployment.** Patients can call the
+assistant from the chat page, ask about doctors, and book or cancel by tapping Confirm. To put it
+on the deployed site, follow [DEPLOY.md](DEPLOY.md).
 
 ## Goal
 On the chat page, a patient taps a mic button, talks to the assistant and hears the reply.
@@ -97,12 +98,11 @@ It uses Deepgram Nova-3 (Indian English) to hear, the CareQueue agent to answer 
 Aura-2 to speak. Speech goes through LiveKit; the agent calls Gemini with `GOOGLE_API_KEY`.
 Session recording is on by default in LiveKit, so the worker turns it off.
 
-A PostgreSQL lock allows one turn at a time per conversation, typed or spoken. The limit on
-messages per minute is counted inside each call, separately from typed chat (step 5).
+A PostgreSQL lock allows one turn at a time per conversation, typed or spoken.
 
 The entry pass from `POST /voice/token` is valid for 2 minutes to join, for one new private room,
 and allows the microphone and data messages (for the tap), but no camera or screen. Each patient can start 3 calls a minute
-(`voice_calls_per_minute`). The pass holds the patient's id, not their name or phone.
+and 5 a day, and a call ends after 5 minutes. Typed and spoken messages share one limit. The pass holds the patient's id, not their name or phone.
 
 Browser test of a real call, with everything running (uses a little credit):
 

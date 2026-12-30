@@ -7,12 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent import conversation
 from app.api.deps import require_patient
-from app.api.rate_limit import count_message
 from app.api.schemas import ChatIn, ConfirmIn
 from app.domain.entities import User
 from app.infrastructure.chat_threads import current_thread, new_thread, run_config
 from app.infrastructure.database import get_db_session, get_session_factory
 from app.infrastructure.turn_lock import turn_lock
+from app.infrastructure.usage import count_message
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -55,7 +55,9 @@ def stream(events: AsyncIterator[dict]) -> StreamingResponse:
 async def send(body: ChatIn, config: dict = Depends(turn), graph=Depends(get_graph)):
     if await conversation.pending_confirmation(graph, config):
         raise HTTPException(409, "Please press Confirm or No first")
-    count_message(config["configurable"]["user_id"])
+    values = config["configurable"]
+    if refused := await count_message(values["session_factory"], values["user_id"]):
+        raise HTTPException(429, refused)
     return stream(conversation.send(graph, config, body.message))
 
 

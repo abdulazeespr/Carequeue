@@ -8,5 +8,5 @@ COPY app ./app
 COPY migrations ./migrations
 RUN useradd --no-create-home app
 USER app
-# One process only: the chat lock and message limit are kept in memory.
+# One process is enough for the demo.
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

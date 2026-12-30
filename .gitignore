@@ -10,3 +10,4 @@ __pycache__/
 next-env.d.ts
 *.tsbuildinfo
 backend/evals/results-*.json
+backend/.voice-build/
