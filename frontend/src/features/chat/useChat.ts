@@ -67,6 +67,7 @@ export function useChat(onBookingsChanged: () => void) {
     messages,
     card,
     busy,
+    reload: load,
     send(text: string) {
       setMessages((all) => [...all, { role: "user", text }]);
       return run("/chat", { message: text });

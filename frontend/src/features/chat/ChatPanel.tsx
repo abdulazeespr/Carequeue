@@ -57,7 +57,7 @@ export function ChatPanel() {
           {chat.busy && <p className="text-sm text-slate-500">Working...</p>}
           <div ref={end} />
         </div>
-        <VoicePanel />
+        <VoicePanel onEnd={chat.reload} />
         <form onSubmit={submit} className="mt-3 flex gap-2">
           <input
             value={text}

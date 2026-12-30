@@ -1,7 +1,8 @@
 # CareQueue: Voice Plan
 
-Status: **steps 1 and 2 are built.** Patients can call the hello agent from the chat page, but it
-cannot find doctors or book yet. Steps 3 to 5 are not started.
+Status: **steps 1 to 3 are built.** Patients can call the assistant from the chat page and ask
+about doctors and their bookings. It cannot save a booking by voice yet: it asks the patient to
+end the call and press Confirm or No on screen. Steps 4 and 5 are not started.
 
 ## Goal
 On the chat page, a patient taps a mic button, talks to the assistant and hears the reply.
@@ -77,8 +78,8 @@ Each step ends with something you can try.
 | 4. Booking | Confirm card over RPC, spoken result | Booking and cancelling work; nothing is saved without a tap |
 | 5. Finish | Limits, tests, deployment guide | Tests below pass; it works on the deployed site |
 
-## Run the hello agent
-Set the three `LIVEKIT_` values in `.env`, then:
+## Run voice
+Set the three `LIVEKIT_` values and `GOOGLE_API_KEY` in `.env`, then:
 
 ```bash
 docker compose --profile voice up --build voice
@@ -88,11 +89,16 @@ With the app running too (`docker compose up --build`), sign in as a patient and
 assistant" on the chat page. The Agent Console in LiveKit Cloud also works: the agent is
 `carequeue-voice`.
 
-Restart the worker after changing its code. Each session uses some of the free credit.
+Restart the worker after changing its code. After changing `.env` or `docker-compose.yml`, run
+`docker compose --profile voice up -d voice` instead, because a restart keeps the old values.
+Each session uses some of the free credit.
 
-Step 1 uses Deepgram Nova-3 (Indian English) to hear, Gemma 4 to answer and Deepgram Aura-2 to
-speak, all through LiveKit. Step 3 replaces Gemma with the CareQueue agent. Session recording is
-on by default in LiveKit, so the worker turns it off.
+It uses Deepgram Nova-3 (Indian English) to hear, the CareQueue agent to answer and Deepgram
+Aura-2 to speak. Speech goes through LiveKit; the agent calls Gemini with `GOOGLE_API_KEY`.
+Session recording is on by default in LiveKit, so the worker turns it off.
+
+A PostgreSQL lock allows one turn at a time per conversation, typed or spoken. The limit on
+messages per minute is counted inside each call, separately from typed chat (step 5).
 
 The entry pass from `POST /voice/token` is valid for 2 minutes to join, for one new private room,
 and allows only the microphone. Each patient can start 3 calls a minute

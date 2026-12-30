@@ -1,6 +1,4 @@
-import asyncio
 import json
-from collections import defaultdict
 from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -12,16 +10,11 @@ from app.api.deps import require_patient
 from app.api.rate_limit import count_message
 from app.api.schemas import ChatIn, ConfirmIn
 from app.domain.entities import User
-from app.infrastructure.chat_threads import current_thread, new_thread
-from app.infrastructure.clock import hospital_now
+from app.infrastructure.chat_threads import current_thread, new_thread, run_config
 from app.infrastructure.database import get_db_session, get_session_factory
-from app.infrastructure.tracing import tracing_callbacks
+from app.infrastructure.turn_lock import turn_lock
 
 router = APIRouter(prefix="/chat", tags=["chat"])
-
-# One turn at a time per conversation (a single server process).
-turn_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-
 
 def get_graph(request: Request):
     graph = getattr(request.app.state, "graph", None)
@@ -35,24 +28,21 @@ async def chat_config(
     db: AsyncSession = Depends(get_db_session),
     session_factory=Depends(get_session_factory),
 ) -> dict:
-    thread_id = await current_thread(db, user.id)
-    return {
-        "configurable": {
-            "thread_id": thread_id,
-            "user_id": user.id,
-            "session_factory": session_factory,
-            "now": hospital_now,
-        },
-        "recursion_limit": 20,
-        "callbacks": tracing_callbacks(),
-    }
+    return run_config(await current_thread(db, user.id), user.id, session_factory)
 
 
-def stream(lock: asyncio.Lock, events: AsyncIterator[dict]) -> StreamingResponse:
+async def turn(config: dict = Depends(chat_config)):
+    """Holds the conversation until the reply has been streamed."""
+    async with turn_lock(config["configurable"]["thread_id"]) as held:
+        if not held:
+            raise HTTPException(409, "Please wait for the current reply")
+        yield config
+
+
+def stream(events: AsyncIterator[dict]) -> StreamingResponse:
     async def body():
-        async with lock:
-            async for event in events:
-                yield f"data: {json.dumps(event)}\n\n"
+        async for event in events:
+            yield f"data: {json.dumps(event)}\n\n"
 
     return StreamingResponse(
         body(),
@@ -61,30 +51,21 @@ def stream(lock: asyncio.Lock, events: AsyncIterator[dict]) -> StreamingResponse
     )
 
 
-def lock_for(config: dict) -> asyncio.Lock:
-    lock = turn_locks[config["configurable"]["thread_id"]]
-    if lock.locked():
-        raise HTTPException(409, "Please wait for the current reply")
-    return lock
-
-
 @router.post("")
-async def send(body: ChatIn, config: dict = Depends(chat_config), graph=Depends(get_graph)):
-    lock = lock_for(config)
+async def send(body: ChatIn, config: dict = Depends(turn), graph=Depends(get_graph)):
     if await conversation.pending_confirmation(graph, config):
         raise HTTPException(409, "Please press Confirm or No first")
     count_message(config["configurable"]["user_id"])
-    return stream(lock, conversation.send(graph, config, body.message))
+    return stream(conversation.send(graph, config, body.message))
 
 
 @router.post("/confirm")
-async def confirm(body: ConfirmIn, config: dict = Depends(chat_config), graph=Depends(get_graph)):
-    lock = lock_for(config)
+async def confirm(body: ConfirmIn, config: dict = Depends(turn), graph=Depends(get_graph)):
     waiting = await conversation.pending_confirmation(graph, config)
     # The id stops an old card from approving a newer request.
     if not waiting or waiting["id"] != body.id:
         raise HTTPException(409, "This request is no longer waiting")
-    return stream(lock, conversation.answer(graph, config, body.approved))
+    return stream(conversation.answer(graph, config, body.approved))
 
 
 @router.get("/history")

@@ -20,5 +20,13 @@ Rules:
 - Reply briefly in plain text without Markdown."""
 
 
-def system_prompt(now: dt.datetime) -> str:
-    return f"{INSTRUCTIONS}\n\nThe hospital's local date and time is {now:%A %d %B %Y, %H:%M}."
+VOICE_INSTRUCTIONS = """This is a voice call: the patient hears your reply.
+- Use one or two short sentences. Name at most three doctors, then ask if they want more.
+- Say dates like "Friday 1 January", without the year.
+- Speech recognition can mishear names. If a name matches nobody, search by specialty or date
+  and ask which doctor they mean."""
+
+
+def system_prompt(now: dt.datetime, voice: bool = False) -> str:
+    instructions = f"{INSTRUCTIONS}\n\n{VOICE_INSTRUCTIONS}" if voice else INSTRUCTIONS
+    return f"{instructions}\n\nThe hospital's local date and time is {now:%A %d %B %Y, %H:%M}."

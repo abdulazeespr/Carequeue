@@ -51,8 +51,9 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver):
     with_tools = model.bind_tools(ALL_TOOLS)
 
     async def call_model(state: MessagesState, config: RunnableConfig):
-        now = config["configurable"]["now"]()
-        messages = [SystemMessage(system_prompt(now)), *state["messages"]]
+        values = config["configurable"]
+        prompt = system_prompt(values["now"](), voice=values.get("voice", False))
+        messages = [SystemMessage(prompt), *state["messages"]]
         return {"messages": [await with_tools.ainvoke(messages, config)]}
 
     async def call_tool(state: MessagesState, config: RunnableConfig):

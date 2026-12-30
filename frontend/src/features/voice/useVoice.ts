@@ -26,7 +26,7 @@ function explain(cause: unknown): string {
 }
 
 /** One voice call: microphone, LiveKit room, assistant audio and live captions. */
-export function useVoice() {
+export function useVoice(onEnd: () => void) {
   const [status, setStatus] = useState<Status>("off");
   const [muted, setMuted] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
@@ -45,7 +45,8 @@ export function useVoice() {
     setStatus("off");
     setMuted(false);
     setError(message);
-  }, []);
+    onEnd(); // the call added to the chat, and may have left a card to confirm
+  }, [onEnd]);
 
   useEffect(() => () => end(), [end]);
 

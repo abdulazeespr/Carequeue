@@ -20,6 +20,14 @@ def patient_identity(user_id: int) -> str:
     return f"patient-{user_id}"
 
 
+def patient_id(identity: str) -> int:
+    """The user id in a caller's identity. FastAPI put it there after checking the login."""
+    prefix, _, number = identity.partition("-")
+    if prefix != "patient" or not number.isdigit():
+        raise ValueError("The caller is not a patient")
+    return int(number)
+
+
 def create_pass(user_id: int) -> str:
     """A token for one new private room, which the voice worker is asked to join."""
     room = f"voice-{uuid.uuid4().hex}"
