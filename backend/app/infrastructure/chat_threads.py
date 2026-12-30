@@ -1,7 +1,23 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infrastructure.clock import hospital_now
 from app.infrastructure.models import ChatThreadModel
+from app.infrastructure.tracing import tracing_callbacks
+
+
+def run_config(thread_id: str, user_id: int, session_factory) -> dict:
+    """What the agent graph needs for one turn. The same for typed and voice chat."""
+    return {
+        "configurable": {
+            "thread_id": thread_id,
+            "user_id": user_id,
+            "session_factory": session_factory,
+            "now": hospital_now,
+        },
+        "recursion_limit": 20,
+        "callbacks": tracing_callbacks(),
+    }
 
 
 async def new_thread(session: AsyncSession, user_id: int) -> str:

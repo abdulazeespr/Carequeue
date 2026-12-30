@@ -67,6 +67,18 @@ export function useChat(onBookingsChanged: () => void) {
     messages,
     card,
     busy,
+    reload: load,
+    /** A tap on the card during a voice call: the call delivers it, not `/chat/confirm`. */
+    async answerInCall(deliver: (id: string) => Promise<void>) {
+      if (!card) return;
+      setCard(null); // no second tap
+      try {
+        await deliver(card.id);
+      } catch (cause) {
+        await load();
+        setMessages((all) => [...all, { role: "error", text: (cause as Error).message }]);
+      }
+    },
     send(text: string) {
       setMessages((all) => [...all, { role: "user", text }]);
       return run("/chat", { message: text });

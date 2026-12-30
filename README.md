@@ -119,9 +119,11 @@ docs/              planning documents
 |---|---|
 | [Product requirements](docs/PRD.md) | Users, stories, screens, scope |
 | [Technical spec](docs/SPEC.md) | Data model, API, agent, booking rules |
+| [Architecture and learnings](docs/ARCHITECTURE.md) | How the parts fit, why, and lessons |
 | [Tech stack](docs/TECH_STACK.md) | Choices and reasons |
 | [Phases](docs/PHASES.md) | Build plan |
 | [Deployment](docs/DEPLOY.md) | Vercel, Render and Neon |
+| [Voice plan](docs/VOICE.md) | Voice assistant: decisions, limits, how to run |
 | [Discussion](docs/DISCUSSION.md) | Decisions, risks, open questions |
 
 ## Status

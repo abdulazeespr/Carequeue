@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.agent.graph import build_graph
-from app.api import admin, auth, chat, health, patient
+from app.api import admin, auth, chat, health, patient, voice
 from app.domain.errors import (
     Conflict,
     DomainError,
@@ -48,6 +48,7 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(patient.router)
 app.include_router(chat.router)
+app.include_router(voice.router)
 
 STATUS_BY_ERROR = {
     InvalidCredentials: 401,

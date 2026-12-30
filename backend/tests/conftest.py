@@ -25,8 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.api import rate_limit
-from app.infrastructure.database import get_db_session
+from app.infrastructure.database import get_db_session, get_session_factory
 from app.main import app
 
 engine = create_async_engine(test_url, poolclass=NullPool)
@@ -60,8 +59,8 @@ def database():
 @pytest.fixture
 def client(database):
     asyncio.run(empty_tables())
-    rate_limit.sent.clear()  # user ids repeat between tests
     app.dependency_overrides[get_db_session] = override_session
+    app.dependency_overrides[get_session_factory] = lambda: Session
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
