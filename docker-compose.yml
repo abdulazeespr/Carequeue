@@ -25,6 +25,9 @@ services:
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: carequeue
       CHAT_MESSAGES_PER_MINUTE: ${CHAT_MESSAGES_PER_MINUTE:-10}
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -70,6 +73,7 @@ services:
     environment:
       ADMIN_PHONE: ${ADMIN_PHONE:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      E2E_VOICE: ${E2E_VOICE:-}
     working_dir: /e2e
     volumes:
       - ./e2e:/e2e

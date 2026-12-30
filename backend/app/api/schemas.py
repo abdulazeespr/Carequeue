@@ -85,3 +85,8 @@ class ChatIn(BaseModel):
 class ConfirmIn(BaseModel):
     id: str
     approved: bool
+
+
+class VoicePass(BaseModel):
+    url: str
+    token: str

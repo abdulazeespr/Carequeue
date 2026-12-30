@@ -13,3 +13,4 @@ langchain-google-genai==4.6.0
 langgraph-checkpoint-postgres==3.3.0
 psycopg[binary,pool]==3.3.10
 langsmith==0.17.0
+livekit-api==2.1.0

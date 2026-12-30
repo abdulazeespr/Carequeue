@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     langsmith_api_key: str = ""
     langsmith_project: str = "carequeue"
     chat_messages_per_minute: int = 10
+    livekit_url: str = ""
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    voice_calls_per_minute: int = 3
 
 
 settings = Settings()

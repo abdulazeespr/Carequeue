@@ -1,6 +1,7 @@
 # CareQueue: Voice Plan
 
-Status: **step 1 is built** (a hello agent that cannot book yet). Steps 2 to 5 are not started.
+Status: **steps 1 and 2 are built.** Patients can call the hello agent from the chat page, but it
+cannot find doctors or book yet. Steps 3 to 5 are not started.
 
 ## Goal
 On the chat page, a patient taps a mic button, talks to the assistant and hears the reply.
@@ -83,12 +84,25 @@ Set the three `LIVEKIT_` values in `.env`, then:
 docker compose --profile voice up --build voice
 ```
 
-Open the Agent Console in LiveKit Cloud, choose the agent `carequeue-voice` and start a session.
+With the app running too (`docker compose up --build`), sign in as a patient and press "Talk to the
+assistant" on the chat page. The Agent Console in LiveKit Cloud also works: the agent is
+`carequeue-voice`.
+
 Restart the worker after changing its code. Each session uses some of the free credit.
 
 Step 1 uses Deepgram Nova-3 (Indian English) to hear, Gemma 4 to answer and Deepgram Aura-2 to
 speak, all through LiveKit. Step 3 replaces Gemma with the CareQueue agent. Session recording is
 on by default in LiveKit, so the worker turns it off.
+
+The entry pass from `POST /voice/token` is valid for 2 minutes to join, for one new private room,
+and allows only the microphone. Each patient can start 3 calls a minute
+(`voice_calls_per_minute`). The pass holds the patient's id, not their name or phone.
+
+Browser test of a real call, with everything running (uses a little credit):
+
+```bash
+E2E_VOICE=1 docker compose run --rm e2e
+```
 
 ## Tests that must pass
 - A voice token is only given to a signed-in patient, for their own id.

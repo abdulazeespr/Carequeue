@@ -61,6 +61,7 @@ def database():
 def client(database):
     asyncio.run(empty_tables())
     rate_limit.sent.clear()  # user ids repeat between tests
+    rate_limit.voice_calls.clear()
     app.dependency_overrides[get_db_session] = override_session
     with TestClient(app) as test_client:
         yield test_client

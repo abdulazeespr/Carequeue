@@ -14,8 +14,7 @@ from livekit.agents import (
     inference,
 )
 
-# Rooms ask for the worker by this name; it does not join other rooms in the project.
-AGENT_NAME = "carequeue-voice"
+from app.voice import AGENT_NAME
 
 INSTRUCTIONS = """You are CareQueue's voice assistant, in an early test version.
 You are speaking aloud, so answer in one or two short sentences of plain English.

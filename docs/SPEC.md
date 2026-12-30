@@ -86,6 +86,7 @@ The browser adds the `/api` prefix; the rewrite removes it.
 | `POST /chat` (SSE stream), `GET /chat/history` | user |
 | `POST /chat/confirm` (approve or reject a pending action) | user |
 | `POST /chat/new` | user |
+| `POST /voice/token` (pass for one voice call, see [VOICE.md](VOICE.md)) | user |
 | `GET/POST/PATCH /admin/doctors` | admin |
 | `GET/POST/PATCH /admin/schedules` | admin |
 | `GET /admin/sessions`, `PATCH /admin/sessions/{id}` | admin |

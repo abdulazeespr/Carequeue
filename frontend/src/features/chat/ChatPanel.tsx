@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { VoicePanel } from "@/features/voice/VoicePanel";
 import { ConfirmCard } from "./ConfirmCard";
 import { MyBookings, useBookings } from "./MyBookings";
 import type { Message } from "./types";
@@ -36,8 +37,8 @@ export function ChatPanel() {
 
   return (
     <div className="mt-6 grid gap-6 md:grid-cols-[1fr_14rem]">
-      <section aria-label="Chat">
-        <div aria-live="polite" className="h-[60vh] space-y-2 overflow-y-auto pr-1">
+      <section aria-label="Chat" className="flex h-[75vh] flex-col">
+        <div aria-live="polite" className="min-h-24 flex-1 space-y-2 overflow-y-auto pr-1">
           {chat.messages.length === 0 && !chat.busy && (
             <div className="flex flex-wrap gap-2">
               {EXAMPLES.map((example) => (
@@ -56,6 +57,7 @@ export function ChatPanel() {
           {chat.busy && <p className="text-sm text-slate-500">Working...</p>}
           <div ref={end} />
         </div>
+        <VoicePanel />
         <form onSubmit={submit} className="mt-3 flex gap-2">
           <input
             value={text}
@@ -69,7 +71,7 @@ export function ChatPanel() {
             Send
           </button>
         </form>
-        <button onClick={chat.newChat} disabled={chat.busy} className="mt-2 text-sm text-teal-700 underline">
+        <button onClick={chat.newChat} disabled={chat.busy} className="mt-2 self-start text-sm text-teal-700 underline">
           New chat
         </button>
       </section>
